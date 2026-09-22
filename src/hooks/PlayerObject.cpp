@@ -86,6 +86,10 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void updatePlayerFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerFrame(frame);
+        
+        // Default mini icon
+        if (this->m_defaultMiniIcon && this->m_vehicleSize != 1.0f) return PlayerObject::updatePlayerFrame(frame);
+
         PlayerObject::updatePlayerFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getCube(false), SDIHelper::get()->getCube(true)));
     }
 
@@ -96,6 +100,10 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void updatePlayerRollFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerRollFrame(frame);
+
+        // Default mini icon
+        if (this->m_defaultMiniIcon && this->m_vehicleSize != 1.0f) return PlayerObject::updatePlayerRollFrame(frame);
+
         PlayerObject::updatePlayerRollFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getBall(false), SDIHelper::get()->getBall(true)));
     }
 
