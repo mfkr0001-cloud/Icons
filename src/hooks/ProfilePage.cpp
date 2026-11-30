@@ -1,3 +1,4 @@
+
 #include "Macros.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/modify/ProfilePage.hpp>
@@ -6,59 +7,48 @@ using namespace geode::prelude;
 
 class $modify(MyProfilePage, ProfilePage) {
     struct Fields {
-        // make ship/jetpack toggle
         bool hasLoaded = false;
     };
 
-    void toggleShip(CCObject* sender) {
-        ProfilePage::toggleShip(sender);
-
-        auto ship = static_cast<SimplePlayer*>(static_cast<CCMenuItemSprite*>(sender)->getNormalImage());
-        auto GM = GameManager::get();
-
-        if (SDI_GET_VALUE(bool, "2pselected", false)) {
-            switch (sender->getTag()) {
-                case 1:
-                    ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
-                    break;
-                case 8:
-                    ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
-                    break;
-            }
-        } else {
-            switch (sender->getTag()) {
-                case 1:
-                    ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
-                    break;
-                case 8:
-                    ship->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
-                    break;
-            }
-        }
-    }
-
     SimplePlayer* getPlayer(CCNode* node) {
-        return findFirstChildRecursive<SimplePlayer>(node, [](auto) { return true; });
+        if (!node) return nullptr;
+        return findFirstChildRecursive<SimplePlayer>(
+            node,
+            [](auto) { return true; }
+        );
     }
 
     void on2PToggle(CCObject* sender) {
         auto GM = GameManager::get();
 
         auto menu = m_mainLayer->getChildByID("player-menu");
+        if (!menu) return;
 
-        auto shipType = (IconType)menu->getChildByID("player-ship")->getTag();
+        auto shipNode = menu->getChildByID("player-ship");
+        if (!shipNode) return;
+
+        auto shipType = (IconType)shipNode->getTag();
+
         auto cube = getPlayer(menu->getChildByID("player-icon"));
-        auto ship = getPlayer(menu->getChildByID("player-ship"));
+        auto ship = getPlayer(shipNode);
         auto ball = getPlayer(menu->getChildByID("player-ball"));
         auto ufo = getPlayer(menu->getChildByID("player-ufo"));
         auto wave = getPlayer(menu->getChildByID("player-wave"));
         auto robot = getPlayer(menu->getChildByID("player-robot"));
         auto spider = getPlayer(menu->getChildByID("player-spider"));
         auto swing = getPlayer(menu->getChildByID("player-swing"));
-        auto jetpack = menu->getChildByID("player-jetpack") ? getPlayer(menu->getChildByID("player-jetpack")) : nullptr;
+
+        auto jetpackNode = menu->getChildByID("player-jetpack");
+        auto jetpack = jetpackNode ? getPlayer(jetpackNode) : nullptr;
+
+        if (!cube || !ship || !ball || !ufo || !wave ||
+            !robot || !spider || !swing) {
+            return;
+        }
 
         if (static_cast<CCMenuItemToggler*>(sender)->isOn()) {
             SDI_SET_VALUE(bool, "2pselected", false);
+
             int glowidx = GM->getPlayerGlowColor();
             if (glowidx == -1) glowidx = 0;
 
@@ -69,7 +59,6 @@ class $modify(MyProfilePage, ProfilePage) {
             cube->m_hasGlowOutline = GM->getPlayerGlow();
             cube->updateColors();
 
-            //BUI added
             if (jetpack) {
                 ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
                 jetpack->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
@@ -80,9 +69,13 @@ class $modify(MyProfilePage, ProfilePage) {
                 jetpack->m_hasGlowOutline = GM->getPlayerGlow();
                 jetpack->updateColors();
             } else {
-                if (shipType == IconType::Ship) ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
-                else ship->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
+                if (shipType == IconType::Ship) {
+                    ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
+                } else {
+                    ship->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
+                }
             }
+
             ship->setColor(GM->colorForIdx(GM->getPlayerColor()));
             ship->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
             ship->enableCustomGlowColor(GM->colorForIdx(glowidx));
@@ -132,6 +125,7 @@ class $modify(MyProfilePage, ProfilePage) {
             swing->updateColors();
         } else {
             SDI_SET_VALUE(bool, "2pselected", true);
+
             int glowidx = SDI_GET_VALUE(int64_t, "colorglow", 0);
             if (glowidx == -1) glowidx = 0;
 
@@ -142,7 +136,6 @@ class $modify(MyProfilePage, ProfilePage) {
             cube->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
             cube->updateColors();
 
-            //BUI added
             if (jetpack) {
                 ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
                 jetpack->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
@@ -153,15 +146,18 @@ class $modify(MyProfilePage, ProfilePage) {
                 jetpack->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
                 jetpack->updateColors();
             } else {
-                if (shipType == IconType::Ship) ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
-                else ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
+                if (shipType == IconType::Ship) {
+                    ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
+                } else {
+                    ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
+                }
             }
+
             ship->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
             ship->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
             ship->enableCustomGlowColor(GM->colorForIdx(glowidx));
             ship->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
             ship->updateColors();
-            //
 
             ball->updatePlayerFrame(SDI_GET_VALUE(int64_t, "roll", 1), IconType::Ball);
             ball->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
@@ -205,20 +201,9 @@ class $modify(MyProfilePage, ProfilePage) {
             swing->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
             swing->updateColors();
         }
-    };
+    }
 
-    // static ProfilePage* create(int p0, bool p1) {
-    //     auto res = ProfilePage::create(p0, p1);
-    //     log::error("ProfilePage:create");
-    //     return res;
-    // }
-
-    // void setupCommentsBrowser(cocos2d::CCArray* p0) {
-    //     ProfilePage::setupCommentsBrowser(p0);
-    //     log::info("ProfilePage::setupCommentsBrowser");
-    // }
-
-    void loadPageFromUserInfo(GJUserScore* p0){
+    void loadPageFromUserInfo(GJUserScore* p0) {
         ProfilePage::loadPageFromUserInfo(p0);
 
         SDI_SET_VALUE(bool, "2pselected", false);
@@ -307,16 +292,31 @@ class $modify(MyProfilePage, ProfilePage) {
             m_fields->hasLoaded = true;
 
             if (auto menu = m_mainLayer->getChildByID("left-menu")) {
-                menu->setContentHeight(menu->getContentHeight()*2);
-                menu->setPositionY(menu->getPositionY() - menu->getContentHeight()/4);
+                menu->setContentHeight(menu->getContentHeight() * 2);
+                menu->setPositionY(menu->getPositionY() - menu->getContentHeight() / 4);
 
                 auto label = CCLabelBMFont::create("2P", "bigFont.fnt");
-                auto sprite2POff = CircleButtonSprite::create(label, CircleBaseColor::Green, CircleBaseSize::Medium);
+                auto sprite2POff = CircleButtonSprite::create(
+                    label,
+                    CircleBaseColor::Green,
+                    CircleBaseSize::Medium
+                );
                 sprite2POff->setScale(0.7f);
-                auto sprite2POn = CircleButtonSprite::create(label, CircleBaseColor::Cyan, CircleBaseSize::Medium);
+
+                auto sprite2POn = CircleButtonSprite::create(
+                    label,
+                    CircleBaseColor::Cyan,
+                    CircleBaseSize::Medium
+                );
                 sprite2POn->setScale(0.7f);
 
-                auto toggler = CCMenuItemToggler::create(sprite2POff, sprite2POn, this, menu_selector(MyProfilePage::on2PToggle));
+                auto toggler = CCMenuItemToggler::create(
+                    sprite2POff,
+                    sprite2POn,
+                    this,
+                    menu_selector(MyProfilePage::on2PToggle)
+                );
+
                 toggler->setID("2p-toggler");
                 menu->addChild(toggler);
                 menu->updateLayout();
